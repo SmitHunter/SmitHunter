@@ -7,6 +7,7 @@ when run locally). Run: python scripts/build.py
 from __future__ import annotations
 
 import datetime as dt
+import base64
 import html
 import json
 import os
@@ -123,52 +124,62 @@ def wrap(text: str, width: int, lines: int) -> list[str]:
 
 # ---------------------------------------------------------------- 1. title card
 
+def art(name: str) -> str | None:
+    """A Higgsfield still from art/, as a data URI (GitHub won't load outside images inside an SVG)."""
+    f = ROOT / "art" / f"{name}.jpg"
+    return "data:image/jpeg;base64," + base64.b64encode(f.read_bytes()).decode() if f.exists() else None
+
+
 def hero(user: dict, total: int) -> str:
-    h = 300
+    h = 400
     name = (user["name"] or USER).upper()
     year = dt.date.today().year
     frames = "".join(
-        f'<text x="842" y="78" text-anchor="end" class="mono" font-size="14" fill="{PAPER}" opacity="0">'
+        f'<text x="842" y="96" text-anchor="end" class="mono" font-size="14" fill="{PAPER}" opacity="0">'
         f'{f:02d}<animate attributeName="opacity" values="0;1;0" keyTimes="0;{f / 24:.4f};{(f + 1) / 24:.4f}" '
         f'calcMode="discrete" dur="1s" repeatCount="indefinite"/></text>'
         for f in range(24))
+    photo = art("hero")
+    still = ""
+    if photo:
+        # Slow push-in on the set, like a dolly move.
+        still = f"""<image href="{photo}" x="0" y="0" width="{W}" height="{h}" preserveAspectRatio="xMidYMid slice">
+    <animate attributeName="width" values="{W};{W * 1.06:.0f};{W}" dur="24s" repeatCount="indefinite"/>
+    <animate attributeName="height" values="{h};{h * 1.06:.0f};{h}" dur="24s" repeatCount="indefinite"/>
+    <animate attributeName="x" values="0;{-W * .03:.0f};0" dur="24s" repeatCount="indefinite"/>
+    <animate attributeName="y" values="0;{-h * .03:.0f};0" dur="24s" repeatCount="indefinite"/>
+  </image>
+  <rect width="{W}" height="{h}" fill="url(#shade)"/>
+  <rect width="{W}" height="{h}" fill="url(#floor)"/>"""
     body = f"""
 <defs>
-  <radialGradient id="leak"><stop offset="0" stop-color="{AMBER}" stop-opacity=".22"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient>
-  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0"/></filter>
+  <radialGradient id="leak"><stop offset="0" stop-color="{AMBER}" stop-opacity=".16"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="shade"><stop offset="0" stop-color="{INK}" stop-opacity=".92"/><stop offset=".45" stop-color="{INK}" stop-opacity=".55"/><stop offset=".75" stop-color="{INK}" stop-opacity="0"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop offset=".6" stop-color="{INK}" stop-opacity="0"/><stop offset="1" stop-color="{INK}" stop-opacity=".85"/></linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0"/></filter>
   <clipPath id="frame"><rect width="{W}" height="{h}" rx="14"/></clipPath>
 </defs>
 <g clip-path="url(#frame)">
-  <ellipse cx="0" cy="150" rx="260" ry="200" fill="url(#leak)">
+  {still}
+  <ellipse cx="0" cy="200" rx="260" ry="220" fill="url(#leak)">
     <animate attributeName="cx" values="-200;1100" dur="9s" repeatCount="indefinite"/>
   </ellipse>
   <rect width="{W}" height="{h}" filter="url(#grain)"/>
+  <rect width="{W}" height="34" fill="{INK}"/><rect y="{h - 34}" width="{W}" height="34" fill="{INK}"/>
 </g>
 {sprockets(12)}
 {sprockets(h - 21)}
-<text x="58" y="78" class="mono" font-size="13" letter-spacing="3" fill="{AMBER}">PROD. {USER.upper()}  ·  SCENE 01  ·  TAKE {total}</text>
-<circle cx="732" cy="73" r="6" fill="{TALLY}"><animate attributeName="opacity" values="1;.15;1" dur="1.4s" repeatCount="indefinite"/></circle>
-<text x="746" y="78" class="mono" font-size="14" fill="{TALLY}">REC</text>
-<text x="822" y="78" text-anchor="end" class="mono" font-size="14" fill="{MUTED}">{year % 100:02d}:12:</text>
+<text x="58" y="96" class="mono" font-size="13" letter-spacing="3" fill="{AMBER}">PROD. {USER.upper()}  ·  SCENE 01  ·  TAKE {total}</text>
+<circle cx="732" cy="91" r="6" fill="{TALLY}"><animate attributeName="opacity" values="1;.15;1" dur="1.4s" repeatCount="indefinite"/></circle>
+<text x="746" y="96" class="mono" font-size="14" fill="{TALLY}">REC</text>
+<text x="822" y="96" text-anchor="end" class="mono" font-size="14" fill="{MUTED}">{year % 100:02d}:12:</text>
 {frames}
-<text x="54" y="180" class="disp" font-size="104" letter-spacing="6" fill="{PAPER}">{esc(name)}</text>
-<line x1="58" y1="202" x2="430" y2="202" stroke="{AMBER}" stroke-width="3" stroke-dasharray="372" stroke-dashoffset="372">
-  <animate attributeName="stroke-dashoffset" values="372;0;0" keyTimes="0;.25;1" dur="6s" repeatCount="indefinite"/>
+<text x="54" y="232" class="disp" font-size="112" letter-spacing="6" fill="{PAPER}">{esc(name)}</text>
+<line x1="58" y1="256" x2="458" y2="256" stroke="{AMBER}" stroke-width="3" stroke-dasharray="400" stroke-dashoffset="400">
+  <animate attributeName="stroke-dashoffset" values="400;0;0" keyTimes="0;.25;1" dur="6s" repeatCount="indefinite"/>
 </line>
-<text x="58" y="234" class="sans" font-size="21" fill="{PAPER}">AI engineer  ·  Melbourne, Australia</text>
-<text x="58" y="260" class="sans" font-size="15" fill="{MUTED}">{esc(TAGLINE)}</text>
-<clipPath id="slate"><rect width="150" height="96" rx="6"/></clipPath>
-<g transform="translate(700 120)">
-  <rect width="150" height="96" rx="6" fill="{PANEL}" stroke="{LINE}"/>
-  <g clip-path="url(#slate)">
-    <path d="M0 0h150v22H0z" fill="{PAPER}"/>
-    {"".join(f'<path d="M{x} 0h16l-12 22h-16z" fill="{INK}"/>' for x in range(14, 160, 28))}
-    <animateTransform attributeName="transform" type="rotate" values="0 0 22;-14 0 22;0 0 22;0 0 22" keyTimes="0;.06;.12;1" dur="6s" repeatCount="indefinite"/>
-  </g>
-  <text x="12" y="48" class="mono" font-size="10" fill="{MUTED}">ROLL</text><text x="12" y="64" class="mono" font-size="15" fill="{PAPER}">{year}</text>
-  <text x="80" y="48" class="mono" font-size="10" fill="{MUTED}">DIRECTOR</text><text x="80" y="64" class="mono" font-size="15" fill="{PAPER}">{esc((user["name"] or USER).split()[0])}</text>
-  <text x="12" y="86" class="mono" font-size="10" fill="{AMBER}">TOOLS · AGENTS · AUTOMATION</text>
-</g>"""
+<text x="58" y="292" class="sans" font-size="22" fill="{PAPER}">AI engineer  ·  Melbourne, Australia</text>
+<text x="58" y="320" class="sans" font-size="15" fill="#B8AE9C">{esc(TAGLINE)}</text>"""
     return svg(h, body, f"{name}: AI engineer in {user.get('location') or 'Melbourne'}")
 
 
@@ -210,18 +221,26 @@ def palette(langs: dict[str, int]) -> str:
 # ---------------------------------------------------------------- 3. featured reel
 
 def reel(repos: list[dict]) -> str:
-    h = 270
-    fw, fh, step = 270, 160, 300
+    h = 330
+    fw, fh, step, ih = 270, 236, 300, 104
+    def still(i: int, r: dict, x: int) -> str:
+        photo = art(r["name"].lower())
+        if photo:
+            return (f'<image href="{photo}" x="{x + 1}" y="63" width="{fw - 2}" height="{ih}" preserveAspectRatio="xMidYMid slice"/>'
+                    f'<rect x="{x + 1}" y="{63 + ih - 30}" width="{fw - 2}" height="30" fill="url(#stillfade)"/>')
+        return (f'<rect x="{x + 1}" y="63" width="{fw - 2}" height="{ih}" fill="#1E1B17"/>'
+                f'<text x="{x + fw / 2}" y="{63 + ih / 2 + 4}" text-anchor="middle" class="mono" font-size="11" letter-spacing="3" fill="{LINE}">STILL TO SHOOT</text>')
     def frame(i: int, r: dict, x: int) -> str:
         lines = wrap(r.get("description") or "", 34, 3)
-        desc = "".join(f'<text x="{x + 18}" y="{132 + j * 18}" class="sans" font-size="13" fill="{MUTED}">{esc(t)}</text>'
+        desc = "".join(f'<text x="{x + 18}" y="{ih + 132 + j * 18}" class="sans" font-size="13" fill="{MUTED}">{esc(t)}</text>'
                        for j, t in enumerate(lines))
         lang = (r.get("primaryLanguage") or {}).get("name") or "Code"
         return f"""
 <rect x="{x}" y="62" width="{fw}" height="{fh}" rx="4" fill="{PANEL}" stroke="{LINE}"/>
-<text x="{x + 18}" y="86" class="mono" font-size="11" letter-spacing="2" fill="{AMBER}">TAKE {i + 1:02d}</text>
-<text x="{x + fw - 18}" y="86" text-anchor="end" class="mono" font-size="11" fill="{MUTED}">★ {r.get("stargazerCount", 0)}</text>
-<text x="{x + 18}" y="112" class="disp" font-size="20" fill="{PAPER}">{esc(r["name"])}</text>
+{still(i, r, x)}
+<text x="{x + 18}" y="{ih + 86}" class="mono" font-size="11" letter-spacing="2" fill="{AMBER}">TAKE {i + 1:02d}</text>
+<text x="{x + fw - 18}" y="{ih + 86}" text-anchor="end" class="mono" font-size="11" fill="{MUTED}">★ {r.get("stargazerCount", 0)}</text>
+<text x="{x + 18}" y="{ih + 112}" class="disp" font-size="20" fill="{PAPER}">{esc(r["name"])}</text>
 {desc}
 <circle cx="{x + 22}" cy="{62 + fh - 14}" r="4" fill="{SWATCHES[i % len(SWATCHES)]}"/>
 <text x="{x + 32}" y="{62 + fh - 10}" class="mono" font-size="11" fill="{MUTED}">{esc(lang)}</text>"""
@@ -230,17 +249,18 @@ def reel(repos: list[dict]) -> str:
     copies = -(-(W + step) // loop) + 1
     strip = "".join(frame(i, r, 30 + c * loop + i * step) for c in range(copies) for i, r in enumerate(repos))
     holes = "".join(f'<rect x="{x}" y="{y}" width="14" height="9" rx="2" fill="{INK}"/>'
-                    for x in range(0, copies * loop + W, 30) for y in (49, 232))
+                    for x in range(0, copies * loop + W, 30) for y in (49, 62 + fh + 10))
     body = f"""
-<rect x="0" y="40" width="{W}" height="206" fill="#1A1712"/>
-<clipPath id="strip"><rect x="0" y="40" width="{W}" height="206"/></clipPath>
+<rect x="0" y="40" width="{W}" height="{fh + 42}" fill="#1A1712"/>
+<clipPath id="strip"><rect x="0" y="40" width="{W}" height="{fh + 42}"/></clipPath>
 <g clip-path="url(#strip)">
   <g>{holes}{strip}
     <animateTransform attributeName="transform" type="translate" from="0 0" to="-{loop} 0" dur="{n * 6}s" repeatCount="indefinite"/>
   </g>
 </g>
-<rect x="0" y="40" width="60" height="206" fill="url(#fadeL)"/><rect x="{W - 60}" y="40" width="60" height="206" fill="url(#fadeR)"/>
+<rect x="0" y="40" width="60" height="{fh + 42}" fill="url(#fadeL)"/><rect x="{W - 60}" y="40" width="60" height="{fh + 42}" fill="url(#fadeR)"/>
 <defs>
+  <linearGradient id="stillfade" x2="0" y2="1"><stop offset="0" stop-color="{PANEL}" stop-opacity="0"/><stop offset="1" stop-color="{PANEL}"/></linearGradient>
   <linearGradient id="fadeL"><stop offset="0" stop-color="{INK}"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></linearGradient>
   <linearGradient id="fadeR"><stop offset="0" stop-color="{INK}" stop-opacity="0"/><stop offset="1" stop-color="{INK}"/></linearGradient>
 </defs>"""
