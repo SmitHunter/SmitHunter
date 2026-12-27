@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <a href="https://lichess.org/analysis/rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR_b_-_-_0_1"><img src="assets/chess.svg" width="100%" alt="Chess: The fastest finish. Black to move. Mate in one." /></a>
+  <a href="https://lichess.org/analysis/rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R_w_-_-_0_1"><img src="assets/chess.svg" width="100%" alt="Chess: The Légal trap. White to move. Mate in one." /></a>
 </p>
-<p align="center"><a href="https://lichess.org/analysis/rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR_b_-_-_0_1"><b>▶ Play the next move on Lichess</b></a></p>
+<p align="center"><a href="https://lichess.org/analysis/rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R_w_-_-_0_1"><b>▶ Play the next move on Lichess</b></a></p>
 
 <p align="center"><sub>Cut. · Recut every Monday by a GitHub Action · <a href="scripts/build.py">how it's made</a></sub></p>
